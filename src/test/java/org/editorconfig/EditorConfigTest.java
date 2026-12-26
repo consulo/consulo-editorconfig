@@ -126,6 +126,45 @@ public class EditorConfigTest {
         assertThat(getIndents(addFile(fixture, "a.txt", "")).INDENT_SIZE).isEqualTo(3);
     }
 
+    /**
+     * Written by an export of IntelliJ IDEA.
+     */
+    @Test
+    public void namesOfIntellijIdea(CodeInsightTestFixture fixture) throws Exception {
+        addConfig(fixture, "", """
+            root = true
+            [*]
+            ij_visual_guides = 80, 40
+            ij_formatter_tags_enabled = true
+            ij_formatter_off_tag = @off
+            ij_sand_visual_guides = 30
+            ij_sand_class_brace_style = whitesmiths
+            ij_sand_space_before_class_left_brace = False
+            ij_sand_keep_blank_lines_before_right_brace = 7
+            ij_any_block_brace_style = next_line
+            [skip*]
+            ij_formatter_enabled = false
+            [none*]
+            ij_visual_guides = none
+            """);
+        CodeStyleSettings settings = getSettings(addFile(fixture, "a.sand", ""));
+        CommonCodeStyleSettings common = settings.getCommonSettings(SandLanguage.INSTANCE);
+        assertThat(settings.getDefaultSoftMargins()).containsExactly(40, 80);
+        assertThat(settings.getSoftMargins(SandLanguage.INSTANCE)).containsExactly(30);
+        assertThat(settings.FORMATTER_TAGS_ENABLED).isTrue();
+        assertThat(settings.FORMATTER_OFF_TAG).isEqualTo("@off");
+        assertThat(settings.FORMATTER_ON_TAG).as("not told").isEqualTo("@formatter:on");
+        assertThat(common.CLASS_BRACE_STYLE).isEqualTo(CommonCodeStyleSettings.NEXT_LINE_SHIFTED);
+        assertThat(common.SPACE_BEFORE_CLASS_LBRACE).isFalse();
+        assertThat(common.KEEP_BLANK_LINES_BEFORE_RBRACE).isEqualTo(7);
+        assertThat(common.BRACE_STYLE).isEqualTo(CommonCodeStyleSettings.NEXT_LINE);
+
+        PsiFile skipped = addFile(fixture, "skip.sand", "");
+        boolean excluded = ReadAction.compute(() -> CodeStyle.getSettings(skipped).getExcludedFiles().contains(skipped));
+        assertThat(excluded).isTrue();
+        assertThat(getSettings(addFile(fixture, "none.sand", "")).getDefaultSoftMargins()).isEmpty();
+    }
+
     @Test
     public void tabs(CodeInsightTestFixture fixture) throws Exception {
         addConfig(fixture, "", """

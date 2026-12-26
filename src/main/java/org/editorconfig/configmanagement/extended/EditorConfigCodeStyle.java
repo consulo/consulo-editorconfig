@@ -21,6 +21,7 @@ import consulo.language.codeStyle.CodeStyleFileLayer;
 import consulo.language.codeStyle.CodeStyleSettings;
 import consulo.language.codeStyle.property.CodeStyleDescription;
 import consulo.language.codeStyle.property.CodeStyleProperty;
+import consulo.language.codeStyle.property.GeneralCodeStyle;
 import consulo.language.codeStyle.property.StandardCodeStyle;
 import consulo.logging.Logger;
 import org.jspecify.annotations.Nullable;
@@ -53,7 +54,13 @@ final class EditorConfigCodeStyle {
     /**
      * The only ones which are taken without a prefix.
      */
-    private static final Set<String> GENERAL_NAMES = Set.of(INDENT_STYLE, INDENT_SIZE, TAB_WIDTH, CONTINUATION_INDENT_SIZE, MAX_LINE_LENGTH);
+    private static final Set<String> GENERAL_NAMES = Set.of(
+        INDENT_STYLE,
+        INDENT_SIZE,
+        TAB_WIDTH,
+        CONTINUATION_INDENT_SIZE,
+        MAX_LINE_LENGTH
+    );
 
     private record LanguageName(Language language, String name) {
     }
@@ -78,8 +85,10 @@ final class EditorConfigCodeStyle {
         codeStyle.myByLanguage.forEach((ownLanguage, values) -> codeStyle.apply(ownLanguage, ownLanguage, values));
     }
 
-    private void add(String key, String value) {
-        if (value.equals("none")) {
+    private void add(String key, String text) {
+        // an empty list
+        String value = text.equals("none") ? "" : text;
+        if (value.isEmpty() && !key.endsWith("_" + GeneralCodeStyle.VISUAL_GUIDES.getExternalName())) {
             return;
         }
         if (!key.startsWith(IDE_PREFIX)) {
@@ -106,14 +115,14 @@ final class EditorConfigCodeStyle {
         LanguageName result = null;
         for (CodeStyleDescription description : CodeStyleDescription.getAll()) {
             String rest = getRest(name, description.getExternalId());
-            if (rest != null && isShorter(rest, result) && (isIndentStyle(rest) || description.findByExternalName(rest) != null)) {
+            if (rest != null && isShorter(rest, result) && (isCommonName(rest) || description.findByExternalName(rest) != null)) {
                 result = new LanguageName(description.getLanguage(), rest);
             }
         }
         for (Language language : Language.getRegisteredLanguages()) {
-            String rest = getRest(name, language.getID().toLowerCase(Locale.ROOT));
-            // the settings of a language without a description have only these
-            if (rest != null && isShorter(rest, result) && GENERAL_NAMES.contains(rest) && CodeStyleDescription.forLanguage(language) == null) {
+            String rest = getRest(name, CodeStyleDescription.getDefaultExternalId(language));
+            // the own options of a language are only known when it has a description
+            if (rest != null && isShorter(rest, result) && isCommonName(rest) && CodeStyleDescription.forLanguage(language) == null) {
                 result = new LanguageName(language, rest);
             }
         }
@@ -129,8 +138,13 @@ final class EditorConfigCodeStyle {
         return found == null || rest.length() < found.name().length();
     }
 
-    private static boolean isIndentStyle(String name) {
-        return INDENT_STYLE.equals(name);
+    /**
+     * @return whether every language has the option
+     */
+    private static boolean isCommonName(String name) {
+        return INDENT_STYLE.equals(name)
+            || StandardCodeStyle.GROUP.findByExternalName(name) != null
+            || GeneralCodeStyle.VISUAL_GUIDES.getExternalName().equals(name);
     }
 
     /**
@@ -190,13 +204,17 @@ final class EditorConfigCodeStyle {
         CodeStyleProperty<?> property = description == null
             ? StandardCodeStyle.GROUP.findByExternalName(name)
             : description.findByExternalName(name);
+        if (property == null && (target == null || GeneralCodeStyle.VISUAL_GUIDES.getExternalName().equals(name))) {
+            property = GeneralCodeStyle.GROUP.findByExternalName(name);
+        }
         if (property != null) {
             set(target, property, value);
         }
     }
 
     private void set(@Nullable Language target, CodeStyleProperty<?> property, String value) {
-        if (!myLayer.setFromText(target, property, value)) {
+        // the words are written in any case
+        if (!myLayer.setFromText(target, property, value) && !myLayer.setFromText(target, property, value.toLowerCase(Locale.ROOT))) {
             LOG.debug("Not a value of " + property.getExternalName() + ": " + value);
         }
     }
