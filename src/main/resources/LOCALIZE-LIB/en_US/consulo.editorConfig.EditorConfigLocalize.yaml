@@ -1,0 +1,24 @@
+action.disable:
+    text: Disable EditorConfig
+action.enable:
+    text: Enable EditorConfig
+action.open.file:
+    text: Open .editorconfig
+action.show.files:
+    text: Show all .editorconfig files
+editor.notification.disabled:
+    text: EditorConfig support is disabled for the project
+editorconfig:
+    text: EditorConfig
+filetype.description:
+    text: EditorConfig files
+notification.charset.not.possible:
+    text: "{0} is not saved as ''{1}'', it has characters this charset does not know"
+notification.disabled:
+    text: EditorConfig is disabled for the project
+notification.wrong.value:
+    text: "''{0}'' is not a value of ''{1}'', {2}"
+settings.enable:
+    text: Enable EditorConfig support
+settings.note:
+    text: May override the code style of single files

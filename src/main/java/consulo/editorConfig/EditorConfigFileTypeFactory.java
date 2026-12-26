@@ -5,7 +5,6 @@ import consulo.virtualFileSystem.fileType.FileNameMatcher;
 import consulo.virtualFileSystem.fileType.FileNameMatcherFactory;
 import consulo.virtualFileSystem.fileType.FileTypeConsumer;
 import consulo.virtualFileSystem.fileType.FileTypeFactory;
-import jakarta.annotation.Nonnull;
 import jakarta.inject.Inject;
 
 /**
@@ -22,7 +21,7 @@ public class EditorConfigFileTypeFactory extends FileTypeFactory {
   }
 
   @Override
-  public void createFileTypes(@Nonnull FileTypeConsumer fileTypeConsumer) {
+  public void createFileTypes(FileTypeConsumer fileTypeConsumer) {
     FileNameMatcher matcher = myFileNameMatcherFactory.createExactFileNameMatcher(".editorconfig");
     fileTypeConsumer.consume(EditorConfigFileType.INSTANCE, matcher);
   }

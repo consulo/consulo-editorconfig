@@ -1,79 +1,81 @@
+// Copyright 2000-2026 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
 package org.editorconfig.settings;
 
 import consulo.annotation.component.ExtensionImpl;
-import consulo.configurable.ConfigurationException;
 import consulo.disposer.Disposable;
+import consulo.editorConfig.localize.EditorConfigLocalize;
 import consulo.language.codeStyle.CodeStyleSettings;
 import consulo.language.codeStyle.ui.setting.GeneralCodeStyleOptionsProvider;
-import consulo.localize.LocalizeValue;
 import consulo.ui.CheckBox;
 import consulo.ui.Component;
 import consulo.ui.Label;
 import consulo.ui.annotation.RequiredUIAccess;
 import consulo.ui.layout.DockLayout;
 import consulo.ui.layout.LabeledLayout;
-import consulo.ui.style.StandardColors;
-import jakarta.annotation.Nonnull;
-import jakarta.annotation.Nullable;
+import consulo.ui.style.ComponentColors;
+import org.jspecify.annotations.Nullable;
 
 /**
  * @author Dennis.Ushakov
  */
 @ExtensionImpl
 public class EditorConfigConfigurable implements GeneralCodeStyleOptionsProvider {
-  private CheckBox myEnabled;
+    private @Nullable CheckBox myEnabled;
 
-  @RequiredUIAccess
-  @Nullable
-  @Override
-  public Component createUIComponent(@Nonnull Disposable parentDisposable) {
+    @Override
+    @RequiredUIAccess
+    public Component createUIComponent(Disposable parentDisposable) {
+        CheckBox enabled = CheckBox.create(EditorConfigLocalize.settingsEnable());
+        myEnabled = enabled;
 
-    myEnabled = CheckBox.create(LocalizeValue.localizeTODO("Enable EditorConfig support"));
+        Label note = Label.create(EditorConfigLocalize.settingsNote());
+        note.setForegroundColor(ComponentColors.DISABLED_TEXT);
 
-    Label warningLabel = Label.create(LocalizeValue.localizeTODO("May override the IDE code style settings"));
-    warningLabel.setForegroundColor(StandardColors.GRAY);
+        return LabeledLayout.create(EditorConfigLocalize.editorconfig(), DockLayout.create().left(enabled).right(note));
+    }
 
-    DockLayout layout = DockLayout.create();
-    layout.left(myEnabled);
-    layout.right(warningLabel);
+    @Override
+    public boolean isModified(CodeStyleSettings settings) {
+        CheckBox enabled = myEnabled;
+        return enabled != null && enabled.getValueOrError() != EditorConfigSettings.isEnabled(settings);
+    }
 
-    return LabeledLayout.create(LocalizeValue.localizeTODO("EditorConfig"), layout);
-  }
+    @Override
+    public void apply(CodeStyleSettings settings) {
+        CheckBox enabled = myEnabled;
+        if (enabled != null) {
+            EditorConfigSettings.setEnabled(settings, enabled.getValueOrError());
+        }
+    }
 
-  @Override
-  public boolean isModified(CodeStyleSettings settings) {
-    return myEnabled.getValue() != settings.getCustomSettings(EditorConfigSettings.class).ENABLED;
-  }
+    @Override
+    @RequiredUIAccess
+    public void reset(CodeStyleSettings settings) {
+        CheckBox enabled = myEnabled;
+        if (enabled != null) {
+            enabled.setValue(EditorConfigSettings.isEnabled(settings));
+        }
+    }
 
-  @Override
-  public void apply(CodeStyleSettings settings) {
-    settings.getCustomSettings(EditorConfigSettings.class).ENABLED = myEnabled.getValue();
-  }
+    @Override
+    @RequiredUIAccess
+    public void disposeUIResources() {
+        myEnabled = null;
+    }
 
-  @Override
-  public void reset(CodeStyleSettings settings) {
-    myEnabled.setValue(settings.getCustomSettings(EditorConfigSettings.class).ENABLED);
-  }
+    @Override
+    @RequiredUIAccess
+    public boolean isModified() {
+        return false;
+    }
 
-  @RequiredUIAccess
-  @Override
-  public void disposeUIResources() {
-    myEnabled = null;
-  }
+    @Override
+    @RequiredUIAccess
+    public void apply() {
+    }
 
-  @RequiredUIAccess
-  @Override
-  public boolean isModified() {
-    return false;
-  }
-
-  @RequiredUIAccess
-  @Override
-  public void apply() throws ConfigurationException {
-  }
-
-  @RequiredUIAccess
-  @Override
-  public void reset() {
-  }
+    @Override
+    @RequiredUIAccess
+    public void reset() {
+    }
 }
