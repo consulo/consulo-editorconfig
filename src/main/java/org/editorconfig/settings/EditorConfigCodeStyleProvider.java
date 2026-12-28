@@ -16,29 +16,26 @@
 package org.editorconfig.settings;
 
 import consulo.annotation.component.ExtensionImpl;
-import consulo.configurable.Configurable;
-import consulo.language.codeStyle.CodeStyleSettings;
-import consulo.language.codeStyle.CustomCodeStyleSettings;
-import consulo.language.codeStyle.setting.CodeStyleSettingsProvider;
+import consulo.editorConfig.EditorConfigLanguage;
+import consulo.language.Language;
+import consulo.language.codeStyle.property.CodeStyleDescription;
+import consulo.language.codeStyle.property.LanguageCodeStyleProvider;
 
 /**
+ * Has no page: {@link EditorConfigConfigurable} shows the only option on the general one.
+ *
  * @author VISTALL
- * @since 25/05/2023
+ * @since 2026-12-28
  */
 @ExtensionImpl
-public class EditorConfigCodeStyleSettingsProvider extends CodeStyleSettingsProvider {
+public final class EditorConfigCodeStyleProvider implements LanguageCodeStyleProvider {
     @Override
-    public CustomCodeStyleSettings createCustomSettings(CodeStyleSettings settings) {
-        return new EditorConfigSettings(settings);
+    public Language getLanguage() {
+        return EditorConfigLanguage.INSTANCE;
     }
 
     @Override
-    public boolean hasSettingsPage() {
-        return false;
-    }
-
-    @Override
-    public Configurable createSettingsPage(CodeStyleSettings settings, CodeStyleSettings originalSettings) {
-        throw new UnsupportedOperationException();
+    public void describe(CodeStyleDescription description) {
+        description.group(EditorConfigSettings.GROUP);
     }
 }

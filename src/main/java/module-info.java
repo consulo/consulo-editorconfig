@@ -28,6 +28,4 @@ module org.editorconfig.consulo {
     requires consulo.virtual.file.system.api;
 
     requires ec4j.core;
-
-    opens org.editorconfig.settings to consulo.util.xml.serializer;
 }

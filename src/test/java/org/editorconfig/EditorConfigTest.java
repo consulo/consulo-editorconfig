@@ -30,6 +30,8 @@ import consulo.language.codeStyle.CodeStyleStatusBarUIContributor;
 import consulo.language.codeStyle.CommonCodeStyleSettings;
 import consulo.language.codeStyle.IndentStatusBarUIContributor;
 import consulo.language.codeStyle.WrapType;
+import consulo.language.codeStyle.internal.state.CodeStyleSchemeState;
+import consulo.language.codeStyle.internal.state.CodeStyleXml;
 import consulo.language.codeStyle.property.CodeStyleValues;
 import consulo.language.codeStyle.property.StandardCodeStyle;
 import consulo.language.psi.PsiDocumentManager;
@@ -38,11 +40,13 @@ import consulo.project.Project;
 import consulo.sandboxPlugin.lang.SandLanguage;
 import consulo.sandboxPlugin.lang.codeStyle.SandCodeStyle;
 import consulo.undoRedo.CommandProcessor;
+import consulo.util.jdom.JDOMUtil;
 import consulo.virtualFileSystem.VirtualFile;
 import org.editorconfig.settings.EditorConfigSettings;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 
+import java.io.StringReader;
 import java.nio.charset.StandardCharsets;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -256,6 +260,33 @@ public class EditorConfigTest {
             projectSettings.getModificationTracker().incModificationCount();
         }
         assertThat(getIndents(file).INDENT_SIZE).isEqualTo(3);
+    }
+
+    /**
+     * As the versions before the properties have written it.
+     */
+    @Test
+    public void turnedOffByOldSettings() throws Exception {
+        CodeStyleSettings settings = new CodeStyleSettings();
+        assertThat(EditorConfigSettings.isEnabled(settings)).isTrue();
+        assertThat(settings.getState().getGroup("editorconfig")).as("the default").isNull();
+
+        settings.loadState(CodeStyleXml.readScheme(JDOMUtil.load(new StringReader("""
+            <value version="173">
+              <editorconfig>
+                <option name="ENABLED" value="false" />
+              </editorconfig>
+            </value>
+            """))));
+        assertThat(EditorConfigSettings.isEnabled(settings)).isFalse();
+        assertThat(EditorConfigSettings.isEnabled(settings.clone())).as("the settings dialog edits a copy").isFalse();
+
+        CodeStyleSchemeState state = settings.getState();
+        assertThat(state.xml).as("nothing is left as xml").isNull();
+        CodeStyleSettings again = new CodeStyleSettings();
+        again.loadState(state);
+        assertThat(EditorConfigSettings.isEnabled(again)).isFalse();
+        assertThat(again).isEqualTo(settings);
     }
 
     @Test

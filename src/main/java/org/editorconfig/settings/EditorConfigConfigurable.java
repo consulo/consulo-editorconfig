@@ -25,7 +25,7 @@ public class EditorConfigConfigurable implements GeneralCodeStyleOptionsProvider
     @Override
     @RequiredUIAccess
     public Component createUIComponent(Disposable parentDisposable) {
-        CheckBox enabled = CheckBox.create(EditorConfigLocalize.settingsEnable());
+        CheckBox enabled = CheckBox.create(EditorConfigSettings.ENABLED.getTitle());
         myEnabled = enabled;
 
         Label note = Label.create(EditorConfigLocalize.settingsNote());
